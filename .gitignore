@@ -1,29 +1,5 @@
-# Python
-__pycache__/
-*.py[cod]
-*$py.class
-*.so
-
-# Virtual Environments
-.env
 .venv
+output
+__pycache__
 .venv2
-env/
-venv/
-ENV/
-env.bak/
-venv.bak/
-
-# Generated Output
-output/
-*.png
-*.jpg
-*.jpeg
-
-# IDEs
 .vscode/
-.idea/
-
-# OS specific
-.DS_Store
-Thumbs.db
