@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SDXL Magic Studio</title>
+    <link rel="stylesheet" href="/static/style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600&display=swap" rel="stylesheet">
+</head>
+<script type="module">
+    // 2. Import LiteRT.js functions directly from the CDN
+    import { loadLiteRt, loadAndCompile, Tensor } from 'https://cdn.jsdelivr.net/npm/@litertjs/core/+esm';
+    
+    async function initML() {
+        try {
+            // const modelUrl = 'https://storage.googleapis.com/mediapipe-assets/selfie_segmentation.tflite';
+            
+            const modelUrl = 'https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_multiclass_256x256/float32/latest/selfie_multiclass_256x256.tflite'
+            console.log("Initializing LiteRT Wasm runtime...");
+
+            // 3. Point LiteRT to where its WebAssembly files live on the CDN
+            await loadLiteRt('https://cdn.jsdelivr.net/npm/@litertjs/core/wasm/');
+            console.log("LiteRT Wasm loaded successfully!");
+
+            // 4. Load your .tflite model file (replace with your actual file path)
+            // For GPU performance, we use 'webgpu' as the accelerator.
+            // It will automatically drop back to 'wasm' (CPU) if the user's browser doesn't support WebGPU.
+            window.liteRtModel = await loadAndCompile(modelUrl, {
+                accelerator: 'wasm'
+            });
+            window.Tensor = Tensor;
+            console.log("Model compiled and ready!", window.liteRtModel);
+
+            // --- Your inference code goes here ---
+
+        } catch (error) {
+            console.error("Error initializing LiteRT:", error);
+        }
+    }
+
+    // Run the function
+    initML();
+</script>
+<body>
+    <div class="background-blobs">
+        <div class="blob blob-1"></div>
+        <div class="blob blob-2"></div>
+    </div>
+
+    <main class="container">
+        <header>
+            <h1>SDXL Studio</h1>
+            <p>Generate stunning images locally</p>
+        </header>
+
+        <div class="glass-panel">
+            <div class="tabs">
+                <button class="tab-btn active" data-tab="txt2img">Text to Image</button>
+                <button class="tab-btn" data-tab="img2img">Image to Image</button>
+                <button class="tab-btn" data-tab="local-edit">Fast Recolor (Local)</button>
+            </div>
+
+            <div class="tab-content active" id="txt2img">
+                <div class="form-group">
+                    <label>Prompt</label>
+                    <textarea id="txt-prompt" placeholder="A cinematic shot of a cyberpunk city at night..."></textarea>
+                </div>
+                <div class="form-group row">
+                    <div>
+                        <label>Steps</label>
+                        <input type="number" id="txt-steps" value="40" min="1" max="100">
+                    </div>
+                    <div>
+                        <label>Guidance Scale</label>
+                        <input type="number" id="txt-guidance" value="7.5" step="0.1">
+                    </div>
+                </div>
+                <button class="generate-btn" onclick="generateTxt2Img()">Generate</button>
+            </div>
+
+            <div class="tab-content" id="img2img">
+                <div class="form-group">
+                    <label>Upload Image</label>
+                    <div class="dropzone" id="dropzone">
+                        <span id="dropzone-text">Click or drag image here</span>
+                        <input type="file" class="img-upload" accept="image/*" hidden>
+                        <img class="img-preview" style="display: none;">
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Transformation Prompt</label>
+                    <textarea id="img-prompt" placeholder="Turn the dress red, cinematic lighting..."></textarea>
+                </div>
+                <div class="form-group row">
+                    <div>
+                        <label>Strength (0.1 - 1.0)</label>
+                        <input type="number" id="img-strength" value="0.65" step="0.05" min="0.1" max="1.0">
+                    </div>
+                    <div>
+                        <label>Steps</label>
+                        <input type="number" id="img-steps" value="40" min="1" max="100">
+                    </div>
+                </div>
+                <button class="generate-btn" onclick="generateImg2Img()">Generate</button>
+            </div>
+
+            <div class="tab-content" id="local-edit">
+                <div class="form-group">
+                    <label>Upload Image</label>
+                    <div class="dropzone" id="dropzone">
+                        <span id="dropzone-text">Click or drag image here</span>
+                        <input type="file" class="img-upload" accept="image/*" hidden>
+                        <img class="img-preview" style="display: none;">
+                    </div>
+                </div>
+                <div class="form-group row">
+                    <canvas id="litert-canvas"></canvas>
+                    <input type="color" id="color-picker">
+                    <select id="target-dropdown">
+                        <option value="0">Background</option>
+                        <option value="1">Hair</option>
+                        <option value="2">Body Skin</option>
+                        <option value="3">Face Skin</option>
+                        <option value="4">Clothes</option>
+                        <option value="5">Accessories</option>
+                    </select>
+                </div>
+                <button class="generate-btn" onclick="processImg()">Process Image</button>
+            </div>
+        </div>
+
+        <div class="result-panel glass-panel">
+            <h2>Result</h2>
+            <div class="loader-container" id="loader" style="display: none;">
+                <div class="spinner"></div>
+                <p>Generating... (check terminal for progress)</p>
+            </div>
+            <div class="image-container" id="result-container" style="display: none;">
+                <img id="result-image" alt="Generated Result">
+                <button class="download-btn" onclick="downloadImage()">Download</button>
+            </div>
+        </div>
+    </main>
+
+    <script src="/static/script.js"></script>
+</body>
+</html>

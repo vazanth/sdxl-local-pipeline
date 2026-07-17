@@ -1,0 +1,6 @@
+{
+  "updatedAt": "2026-07-06T10:00:45.113Z",
+  "command": "init",
+  "gitHead": "57865a8056a806bbe86b66afd9609a7578111a96",
+  "model": "openai/gpt-oss-120b"
+}
