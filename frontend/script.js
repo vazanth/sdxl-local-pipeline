@@ -48,6 +48,7 @@ let currentBlob = null;
 
 async function generateTxt2Img() {
   const prompt = document.getElementById("txt-prompt").value;
+  const negativePrompt = document.getElementById("txt-negative-prompt").value;
   const steps = document.getElementById("txt-steps").value;
   const guidance = document.getElementById("txt-guidance").value;
 
@@ -61,6 +62,7 @@ async function generateTxt2Img() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         prompt: prompt,
+        negative_prompt: negativePrompt,
         steps: parseInt(steps),
         guidance_scale: parseFloat(guidance),
       }),
@@ -329,4 +331,155 @@ function downloadImage() {
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);
+}
+
+async function runRecolorLocal() {
+  if (!window.liteRtModel || typeof window.liteRtModel.run !== "function") {
+    alert("LiteRT model is not fully loaded yet.");
+    return;
+  }
+  if (!selectedFile) {
+    alert("Please upload an image first!");
+    return;
+  }
+  
+  // 1. Get original image dimensions
+  const img = new Image();
+  await new Promise((resolve) => {
+    img.onload = resolve;
+    img.src = URL.createObjectURL(selectedFile);
+  });
+  
+  const origW = img.width;
+  const origH = img.height;
+  
+  // 2. Create 256x256 canvas for LiteRT model
+  const modelCanvas = document.createElement("canvas");
+  modelCanvas.width = 256;
+  modelCanvas.height = 256;
+  const modelCtx = modelCanvas.getContext("2d");
+  modelCtx.drawImage(img, 0, 0, 256, 256);
+  
+  // 3. Preprocess and run LiteRT model
+  const float32Array = preprocessCanvasToFloat32Custom(modelCanvas);
+  const inputTensor = new window.Tensor(float32Array, [1, 256, 256, 3]);
+  const output = await window.liteRtModel.run([inputTensor]);
+  const outputTensor = output[0];
+  const cpuTensor = await outputTensor.moveTo("wasm");
+  const maskArray = cpuTensor.toTypedArray();
+  
+  // 4. Get color and checkbox targets
+  const colorHex = document.getElementById("recolor-color").value;
+  const rgb = hexToRgb(colorHex);
+  
+  const checkedBoxes = document.querySelectorAll("#recolor-checkboxes input[type='checkbox']:checked");
+  const targetClasses = Array.from(checkedBoxes).map(cb => parseInt(cb.value));
+  
+  if (targetClasses.length === 0) {
+    alert("Please select at least one target class to color!");
+    inputTensor.delete();
+    cpuTensor.delete();
+    outputTensor.delete();
+    return;
+  }
+  
+  // 5. Generate a 256x256 grayscale mask canvas
+  const maskCanvas256 = document.createElement("canvas");
+  maskCanvas256.width = 256;
+  maskCanvas256.height = 256;
+  const maskCtx256 = maskCanvas256.getContext("2d");
+  const maskImgData256 = maskCtx256.createImageData(256, 256);
+  const maskData256 = maskImgData256.data;
+  let maskIndex = 0;
+  
+  for (let i = 0; i < maskData256.length; i += 4) {
+    let maxProbability = 0;
+    for (const targetClass of targetClasses) {
+      const probability = maskArray[maskIndex + targetClass];
+      if (probability > maxProbability) {
+        maxProbability = probability;
+      }
+    }
+    
+    // Write LiteRT confidence values directly into grayscale pixels (0-255)
+    const confidenceVal = maxProbability > 0.3 ? Math.round(maxProbability * 255) : 0;
+    maskData256[i] = confidenceVal;     // R
+    maskData256[i + 1] = confidenceVal; // G
+    maskData256[i + 2] = confidenceVal; // B
+    maskData256[i + 3] = 255;           // A (opaque)
+    
+    maskIndex += 6;
+  }
+  maskCtx256.putImageData(maskImgData256, 0, 0);
+  
+  // 6. Create high-res target canvases matching original dimensions
+  const highResCanvas = document.createElement("canvas");
+  highResCanvas.width = origW;
+  highResCanvas.height = origH;
+  const highResCtx = highResCanvas.getContext("2d");
+  highResCtx.drawImage(img, 0, 0, origW, origH);
+  
+  const highResMaskCanvas = document.createElement("canvas");
+  highResMaskCanvas.width = origW;
+  highResMaskCanvas.height = origH;
+  const highResMaskCtx = highResMaskCanvas.getContext("2d");
+  
+  // Stretch the 256x256 mask to high-res size using bilinear filtering (built-in browser smoothing)
+  highResMaskCtx.imageSmoothingEnabled = true;
+  highResMaskCtx.imageSmoothingQuality = "high";
+  highResMaskCtx.drawImage(maskCanvas256, 0, 0, origW, origH);
+  
+  // 7. Perform the color blend on the high-res pixels
+  const imgData = highResCtx.getImageData(0, 0, origW, origH);
+  const data = imgData.data;
+  
+  const maskImgData = highResMaskCtx.getImageData(0, 0, origW, origH);
+  const maskData = maskImgData.data;
+  
+  for (let i = 0; i < data.length; i += 4) {
+    const maskVal = maskData[i] / 255.0; // Retrieve upscaled mask confidence (0.0 to 1.0)
+    
+    if (maskVal > 0) {
+      const blendOpacity = 0.55 * maskVal;
+      data[i] = Math.round(data[i] * (1 - blendOpacity) + rgb.r * blendOpacity);
+      data[i + 1] = Math.round(data[i + 1] * (1 - blendOpacity) + rgb.g * blendOpacity);
+      data[i + 2] = Math.round(data[i + 2] * (1 - blendOpacity) + rgb.b * blendOpacity);
+    }
+  }
+  
+  highResCtx.putImageData(imgData, 0, 0);
+  
+  // 8. Convert high-res canvas to a blob and show it in the main global Result panel
+  highResCanvas.toBlob((blob) => {
+    currentBlob = blob;
+    showResult(blob);
+  }, "image/png");
+  
+  // Cleanup
+  inputTensor.delete();
+  cpuTensor.delete();
+  outputTensor.delete();
+}
+
+function preprocessCanvasToFloat32Custom(canvas) {
+  const ctx = canvas.getContext("2d");
+  const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+  const data = imgData.data;
+  const float32Array = new Float32Array(canvas.width * canvas.height * 3);
+  let targetIndex = 0;
+  for (let i = 0; i < data.length; i += 4) {
+    float32Array[targetIndex++] = data[i] / 255.0;
+    float32Array[targetIndex++] = data[i + 1] / 255.0;
+    float32Array[targetIndex++] = data[i + 2] / 255.0;
+  }
+  return float32Array;
+}
+
+function hexToRgb(hex) {
+  const result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
+  return result ? {
+    r: parseInt(result[1], 16),
+    g: parseInt(result[2], 16),
+    b: parseInt(result[3], 16)
+  } : { r: 255, g: 0, b: 0 };
 }

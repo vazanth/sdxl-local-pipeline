@@ -22,6 +22,7 @@ class GenerationConfig:
 
 class Txt2ImgRequest(BaseModel):
     prompt: str
+    negative_prompt: str = "ugly, deformed, noisy, blurry, low contrast, bad anatomy, bad proportions, distorted face, double eyes, extra limbs, extra fingers, cartoon, drawing, painting"
     steps: int = 40
     guidance_scale: float = 7.5
 

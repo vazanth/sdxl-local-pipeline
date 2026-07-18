@@ -13,6 +13,7 @@ async def text_to_image(body: Txt2ImgRequest, request: Request):
 
     config = GenerationConfig(
         prompt=body.prompt,
+        negative_prompt=body.negative_prompt,
         steps=body.steps,
         guidance_scale=body.guidance_scale,
     )
