@@ -130,12 +130,74 @@ async function processImg() {
 
   // 3. Extract the underlying raw Float32Array numbers
   const outputFloatArray = cpuTensor.toTypedArray();
-  renderFloat32ToCanvas(outputFloatArray, 256, 256);
+  
+  const checkedBoxes = document.querySelectorAll("#target-checkboxes input[type='checkbox']:checked");
+  const targetClasses = Array.from(checkedBoxes).map(cb => parseInt(cb.value));
+  if (targetClasses.length === 0) {
+    alert("Please select at least one target class to replace!");
+    inputTensor.delete();
+    cpuTensor.delete();
+    outputTensor.delete();
+    hideLoader();
+    return;
+  }
+
+  const maskBlob = await generateMaskBlob(
+    outputFloatArray,
+    256,
+    256,
+    targetClasses,
+  );
   inputTensor.delete();
   cpuTensor.delete();
-  output.delete(); // Drops the outer results container array
+  outputTensor.delete();
 
-  console.log("Successfully rendered model prediction to canvas!");
+  const promptText = document.getElementById("inpaint-prompt").value;
+  if (!promptText) {
+    return alert("Please enter a prompt!");
+  }
+  showLoader();
+
+  await generateInpaint(promptText, selectedFile, maskBlob);
+}
+
+async function generateInpaint(promptText, selectedFile, maskBlob) {
+  const formData = new FormData();
+  formData.append("prompt", promptText);
+  formData.append("image", selectedFile);
+
+  const strength = document.getElementById("inpaint-strength").value;
+  const steps = document.getElementById("inpaint-steps").value;
+  
+  const negativePromptInput = document.getElementById("inpaint-negative-prompt");
+  if (negativePromptInput && negativePromptInput.value) {
+    formData.append("negative_prompt", negativePromptInput.value);
+  }
+
+  formData.append("mask_image", maskBlob, "mask.png");
+  formData.append("strength", strength);
+  formData.append("steps", steps);
+  try {
+    // 3. Hit your brand new FastAPI endpoint!
+    const response = await fetch("/generate/inpaint", {
+      method: "POST",
+      body: formData,
+    });
+    if (!response.ok) {
+      throw new Error(`API Error: ${response.statusText}`);
+    }
+    // 4. Retrieve the photorealistic SDXL image and put it on the screen!
+    const resultBlob = await response.blob();
+    const resultUrl = URL.createObjectURL(resultBlob);
+
+    document.getElementById("result-image").src = resultUrl;
+    document.getElementById("result-container").style.display = "block";
+    hideLoader();
+  } catch (error) {
+    console.error("Error during inpainting:", error);
+    alert(error.message);
+    hideLoader();
+  }
 }
 
 function drawImageToCanvas() {
@@ -183,56 +245,63 @@ function preprocessCanvasToFloat32() {
   return float32Array;
 }
 
-function renderFloat32ToCanvas(maskArray, width, height) {
-  const canvas = document.getElementById("litert-canvas"); // Reuse the original canvas
-  const ctx = canvas.getContext("2d");
+function generateMaskBlob(maskArray, width, height, targetClasses) {
+  return new Promise((resolve) => {
+    // 1. Create a brand new, invisible canvas in memory
+    const canvas = document.createElement("canvas");
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext("2d");
 
-  // 1. Get the original image pixels we drew earlier!
-  const imgData = ctx.getImageData(0, 0, width, height);
-  const data = imgData.data;
+    // 2. Create a blank canvas pixel array
+    const imgData = ctx.createImageData(width, height);
+    const data = imgData.data;
 
-  // 2. Get the color from your color picker (e.g., "#ff0000")
-  const hexColor = document.getElementById("color-picker").value;
-  const tintR = parseInt(hexColor.substr(1, 2), 16);
-  const tintG = parseInt(hexColor.substr(3, 2), 16);
-  const tintB = parseInt(hexColor.substr(5, 2), 16);
+    let maskIndex = 0;
 
-  // We MUST read this inside the function, otherwise it only reads it once when the page loads!
-  const targetClass = parseInt(document.getElementById("target-dropdown").value);
+    // 3. Loop through every pixel
+    for (let i = 0; i < data.length; i += 4) {
+      // Find the maximum probability among all selected classes
+      let maxProbability = 0;
+      for (const targetClass of targetClasses) {
+        const probability = maskArray[maskIndex + targetClass];
+        if (probability > maxProbability) {
+          maxProbability = probability;
+        }
+      }
 
-  let maskIndex = 0;
+      // If LiteRT is confident this pixel is one of the target classes, paint it WHITE.
+      // Otherwise, paint it BLACK.
+      if (maxProbability > 0.3) {
+        data[i] = 255; // Red
+        data[i + 1] = 255; // Green
+        data[i + 2] = 255; // Blue
+        data[i + 3] = 255; // Alpha (fully opaque)
+      } else {
+        data[i] = 0;
+        data[i + 1] = 0;
+        data[i + 2] = 0;
+        data[i + 3] = 255;
+      }
 
-  // 3. Loop through every pixel
-  //   // We only want to recolor the person!
-  //   // Mix the original color with the tint color based on the mask probability.
-  //   if (maskValue > 0.3) {
-  //     // 0.5 is a 50% opacity blend so it looks somewhat natural over clothing/skin
-  //     const blendStrength = maskValue * 0.5;
-
-  //     data[i] = data[i] * (1 - blendStrength) + tintR * blendStrength; // Red
-  //     data[i + 1] = data[i + 1] * (1 - blendStrength) + tintG * blendStrength; // Green
-  //     data[i + 2] = data[i + 2] * (1 - blendStrength) + tintB * blendStrength; // Blue
-  //   }
-  // }
-
-  // Example of how the code changes for a Multi-Class Model
-  for (let i = 0; i < data.length; i += 4) {
-    // We get the specific probability for the user's chosen dropdown class!
-    // (e.g. if targetClass is 4, we check maskArray[maskIndex + 4])
-    const probability = maskArray[maskIndex + targetClass];
-    if (probability > 0.3) {
-      const blendStrength = probability * 0.5;
-      data[i] = data[i] * (1 - blendStrength) + tintR * blendStrength;
-      data[i + 1] = data[i + 1] * (1 - blendStrength) + tintG * blendStrength;
-      data[i + 2] = data[i + 2] * (1 - blendStrength) + tintB * blendStrength;
+      // The multi-class model outputs 6 probabilities per pixel,
+      // so we jump 6 spots ahead to get to the next pixel!
+      maskIndex += 6;
     }
 
-    // Move to the next block of 6 probabilities for the next pixel
-    maskIndex += 6;
-  }
+    // 4. Put our generated black & white pixels onto the invisible canvas
+    ctx.putImageData(imgData, 0, 0);
 
-  // 4. Overwrite the canvas with our newly color-tinted image!
-  ctx.putImageData(imgData, 0, 0);
+    // DEBUG: Also put it on the VISIBLE canvas so you can see what is happening!
+    const debugCanvas = document.getElementById("litert-canvas");
+    const debugCtx = debugCanvas.getContext("2d");
+    debugCtx.putImageData(imgData, 0, 0);
+
+    // 5. Convert the canvas into a file (Blob) we can send to your FastAPI backend
+    canvas.toBlob((blob) => {
+      resolve(blob);
+    }, "image/png");
+  });
 }
 
 function showLoader() {

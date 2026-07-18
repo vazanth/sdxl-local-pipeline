@@ -5,36 +5,46 @@ from .config import GenerationConfig
 
 
 class SDXLManager:
-    def __init__(
-        self, model_id: Optional[str] = "stabilityai/stable-diffusion-xl-base-1.0"
-    ):
+    def __init__(self):
         self.pipe = None
-        self.model_id = model_id
+        self.inpaint_pipe = None
+        self.base_model_id = "stabilityai/stable-diffusion-xl-base-1.0"
+        self.inpaint_model_id = "diffusers/stable-diffusion-xl-1.0-inpainting-0.1"
 
-    def load_model(self):
-        self.pipe = AutoPipelineForText2Image.from_pretrained(
-            self.model_id,
-            torch_dtype=torch.float16,
-            variant="fp16",
-            use_safetensors=True,
-        )
-        self.pipe.enable_model_cpu_offload()
+    def load_base_model(self):
+        if self.pipe is None:
+            print("Loading Base SDXL Model...")
+            self.pipe = AutoPipelineForText2Image.from_pretrained(
+                self.base_model_id,
+                torch_dtype=torch.float16,
+                variant="fp16",
+                use_safetensors=True,
+            )
+            self.pipe.enable_model_cpu_offload()
+
+    def load_inpaint_model(self):
+        if self.inpaint_pipe is None:
+            from diffusers import AutoPipelineForInpainting
+            print("Loading Dedicated Inpainting SDXL Model...")
+            self.inpaint_pipe = AutoPipelineForInpainting.from_pretrained(
+                self.inpaint_model_id,
+                torch_dtype=torch.float16,
+                variant="fp16",
+                use_safetensors=True,
+            )
+            self.inpaint_pipe.enable_model_cpu_offload()
 
     def generate(self, config: GenerationConfig):
-        if self.pipe is None:
-            self.load_model()
         generator = None
         if config.seed is not None:
             generator = torch.Generator(device="cpu").manual_seed(config.seed)
 
         if config.image is not None:
             if config.mask is not None:
-                # Inpainting — surgical edits
-                from diffusers import AutoPipelineForInpainting
-
-                inpaint_pipe = AutoPipelineForInpainting.from_pipe(self.pipe)
-                inpaint_pipe.enable_model_cpu_offload()
-                image = inpaint_pipe(
+                # Inpainting — surgical edits using dedicated model
+                self.load_inpaint_model()
+                
+                image = self.inpaint_pipe(
                     prompt=config.prompt,
                     negative_prompt=config.negative_prompt,
                     image=config.image,
@@ -45,7 +55,8 @@ class SDXLManager:
                     generator=generator,
                 ).images[0]
             else:
-                # Image-to-Image: reuse loaded model weights via from_pipe()
+                # Image-to-Image: reuse loaded base model weights via from_pipe()
+                self.load_base_model()
                 img2img_pipe = AutoPipelineForImage2Image.from_pipe(self.pipe)
                 img2img_pipe.enable_model_cpu_offload()
 
@@ -60,6 +71,7 @@ class SDXLManager:
                 ).images[0]
         else:
             # Text-to-Image: use the base pipeline directly
+            self.load_base_model()
             image = self.pipe(
                 prompt=config.prompt,
                 negative_prompt=config.negative_prompt,

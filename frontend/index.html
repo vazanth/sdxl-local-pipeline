@@ -115,16 +115,42 @@
                 </div>
                 <div class="form-group row">
                     <canvas id="litert-canvas"></canvas>
-                    <input type="color" id="color-picker">
-                    <select id="target-dropdown">
-                        <option value="0">Background</option>
-                        <option value="1">Hair</option>
-                        <option value="2">Body Skin</option>
-                        <option value="3">Face Skin</option>
-                        <option value="4">Clothes</option>
-                        <option value="5">Accessories</option>
-                    </select>
+                    <input type="text" id="inpaint-prompt" placeholder="Describe what to generate (e.g. 'red leather jacket', 'blonde curly hair')">
+                    <input type="text" id="inpaint-negative-prompt" placeholder="Negative Prompt (e.g. 'blue, red, ugly, cartoon')" style="margin-top: 10px;">
+                    <div class="checkbox-group-label" style="margin-top: 10px; font-size: 0.9rem; color: #a0aec0; margin-bottom: 5px;">Select targets to replace:</div>
+                    <div id="target-checkboxes" style="display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 10px; background: rgba(255,255,255,0.05); padding: 10px; border-radius: 6px;">
+                        <label style="display: flex; align-items: center; gap: 5px; cursor: pointer; color: #e2e8f0; font-size: 0.9rem;">
+                            <input type="checkbox" value="0"> Background
+                        </label>
+                        <label style="display: flex; align-items: center; gap: 5px; cursor: pointer; color: #e2e8f0; font-size: 0.9rem;">
+                            <input type="checkbox" value="1"> Hair
+                        </label>
+                        <label style="display: flex; align-items: center; gap: 5px; cursor: pointer; color: #e2e8f0; font-size: 0.9rem;">
+                            <input type="checkbox" value="2"> Body Skin
+                        </label>
+                        <label style="display: flex; align-items: center; gap: 5px; cursor: pointer; color: #e2e8f0; font-size: 0.9rem;">
+                            <input type="checkbox" value="3"> Face Skin
+                        </label>
+                        <label style="display: flex; align-items: center; gap: 5px; cursor: pointer; color: #e2e8f0; font-size: 0.9rem;">
+                            <input type="checkbox" value="4" checked> Clothes
+                        </label>
+                        <label style="display: flex; align-items: center; gap: 5px; cursor: pointer; color: #e2e8f0; font-size: 0.9rem;">
+                            <input type="checkbox" value="5"> Accessories
+                        </label>
+                    </div>
                 </div>
+                
+                <div class="form-group row">
+                    <div>
+                        <label>Strength (1.0 = Full Replacement)</label>
+                        <input type="number" id="inpaint-strength" value="1.0" step="0.05" min="0.1" max="1.0">
+                    </div>
+                    <div>
+                        <label>Steps</label>
+                        <input type="number" id="inpaint-steps" value="40" min="1" max="100">
+                    </div>
+                </div>
+
                 <button class="generate-btn" onclick="processImg()">Process Image</button>
             </div>
         </div>
