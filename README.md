@@ -3,12 +3,12 @@
 A robust, GPU-accelerated local web application and pipeline for generating and editing images using **Stable Diffusion XL (SDXL)**. This project leverages the Hugging Face `diffusers` library and a fast FastAPI backend, combined with a premium web frontend and client-side machine learning for precise semantic editing.
 
 ## Features
-- **Text-to-Image:** Generate high-resolution (1024x1024) images from text prompts.
+- **Text-to-Image:** Generate high-resolution (1024x1024) images from text prompts with customizable negative prompts to prevent anatomical distortions and artifacts.
 - **Image-to-Image:** Transform existing images while preserving structure and pose.
-- **Local Semantic Inpainting (Fast Recolor):** Precise localized editing (e.g. changing clothing, swapping hair, replacing backgrounds) using a client-side TFLite model (**LiteRT**) running directly in the browser.
+- **Fast Recolor (LiteRT Only):** Instantly change colors of specific image targets (e.g. hair, clothing) locally in the browser using the CPU. Employs a hardware-accelerated bilinear upscaling mask pipeline to preserve highlights and texture details at the original image's native resolution.
+- **Smart Inpainting (SDXL):** Precise generative localized editing powered by the dedicated `stable-diffusion-xl-1.0-inpainting-0.1` model. Lazy-loaded on-demand to manage system memory.
 - **Dynamic Mask Composition:** Select and combine multiple target classes (Background, Hair, Body Skin, Face Skin, Clothes, Accessories) using checkboxes to define the edit area.
-- **Dual-Model Lazy Loading:** Uses Hugging Face's `from_pipe()` method to share base model weights between Text2Img and Img2Img, and lazy-loads the dedicated `stable-diffusion-xl-1.0-inpainting-0.1` model only when performing inpainting to manage VRAM.
-- **Advanced Controls:** Fine-tune generations in the web UI using sliders/inputs for Strength, Steps, Prompts, and Negative Prompts.
+- **Advanced Controls:** Fine-tune generations in the web UI using sliders/inputs for Strength, Steps, Prompts, and Negative Prompts across tabs.
 
 ## Tech Stack
 - **Backend:** FastAPI, PyTorch, Diffusers, Uvicorn, Python-Multipart
@@ -45,13 +45,20 @@ A robust, GPU-accelerated local web application and pipeline for generating and 
    http://localhost:8000
    ```
 
-## Inpainting Guide
-To perform precise semantic editing (e.g., changing clothing):
-1. Navigate to the **Fast Recolor (Local)** tab.
+## Inpainting & Recolor Guide
+
+### Option 1: Fast Recolor (LiteRT Only)
+1. Navigate to the **Fast Recolor (LiteRT Only)** tab.
 2. Upload your source image.
-3. Select the target classes using the checkboxes (e.g., check **Clothes** and **Accessories** to capture hats/capes).
-4. Wait a moment for the local LiteRT model to isolate the chosen regions (visible on the preview canvas).
-5. Enter a prompt describing what should fill the masked area (e.g., *"A beautiful white wedding gown"* or *"Sleek black superhero suit"*).
-6. Optionally set a **Negative Prompt** (e.g., *"blue, red"*) to banish unwanted colors.
-7. Set **Strength** (use `1.0` for full replacement of the original pixels, or `0.8` to preserve some texture/muscle outlines).
-8. Click **Process Image**!
+3. Choose a target color using the color picker.
+4. Check the targets you want to recolor (e.g. checking **Clothes** and **Accessories**).
+5. Click **Instantly Recolor (LiteRT Only)** to see the output immediately rendered at full native resolution!
+
+### Option 2: Smart Inpainting (SDXL)
+1. Navigate to the **Smart Inpainting (SDXL)** tab.
+2. Upload your source image.
+3. Select the target classes using the checkboxes to build the mask.
+4. Enter a detailed prompt describing what should fill the masked area (e.g., *"A beautiful white wedding gown"* or *"Sleek black superhero suit"*).
+5. Add a **Negative Prompt** (e.g., *"blue, red"*) to restrict colors.
+6. Set **Strength** (use `1.0` for full replacement of the original pixels, or `0.85` to retain muscle/pose outlines).
+7. Click **Process Image**!
