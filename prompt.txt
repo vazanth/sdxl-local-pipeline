@@ -1,0 +1,213 @@
+==========================================
+SDXL Studio — Prompt Library
+==========================================
+A curated set of prompts tested with SDXL Base 1.0
+and SDXL Inpainting 0.1 on an RTX 3070 Ti (8GB VRAM).
+
+Each prompt includes recommended settings.
+Default negative prompt applies to all unless noted otherwise.
+
+
+==========================================
+DEFAULT NEGATIVE PROMPT
+==========================================
+flat color, painted texture, cartoon, anime, blurry, low quality,
+deformed, ugly, noisy, bad anatomy, bad proportions, distorted face,
+double eyes, watermark, text
+
+
+==========================================
+TEXT-TO-IMAGE PROMPTS
+==========================================
+
+--- Portrait (Fashion) ---
+Prompt: A professional fashion photograph of a young woman standing
+outdoors, wearing an elegant flowing red satin evening dress, realistic
+fabric folds, detailed silk texture, natural skin, soft golden hour
+sunlight, cinematic lighting, shallow depth of field, highly detailed,
+photorealistic, ultra realistic, high quality
+Settings: Steps 40 | Guidance 7.5
+
+--- Portrait (Male) ---
+Prompt: A professional fashion photograph of a young man standing
+outdoors, wearing a tailored navy blue suit with a white dress shirt,
+realistic fabric texture, natural skin, soft golden hour sunlight,
+cinematic lighting, shallow depth of field, highly detailed,
+photorealistic, ultra realistic, high quality
+Settings: Steps 40 | Guidance 7.5
+
+--- Sci-Fi Environment ---
+Prompt: A highly detailed futuristic server room with rows of glowing
+GPU racks, blue and amber lighting, cables running across the floor,
+cinematic atmosphere, 8k resolution, photorealistic
+Settings: Steps 40 | Guidance 7.5
+
+--- Fantasy Landscape ---
+Prompt: A breathtaking fantasy landscape, floating islands above a
+misty valley, waterfalls cascading into clouds, ancient stone ruins
+covered in moss, golden sunlight breaking through storm clouds,
+cinematic lighting, highly detailed, 8k, photorealistic
+Settings: Steps 40 | Guidance 7.5
+
+--- Product Shot ---
+Prompt: A premium product photograph of a luxury wristwatch on a
+dark marble surface, dramatic side lighting, sharp reflections on
+the glass face, bokeh background, studio photography, highly
+detailed, photorealistic, 8k
+Settings: Steps 40 | Guidance 7.5
+
+--- Architecture ---
+Prompt: A modern minimalist house at the edge of a cliff overlooking
+the ocean, floor-to-ceiling glass walls, warm interior lighting at
+dusk, dramatic sky, architectural photography, ultra sharp, highly
+detailed, photorealistic, 8k
+Settings: Steps 40 | Guidance 7.5
+
+
+==========================================
+INPAINTING PROMPTS (LiteRT Mask + SDXL)
+==========================================
+Target class refers to the LiteRT segmentation
+class used to generate the mask.
+
+--- Dress / Clothing Recolor ---
+Target class: Clothes
+Prompt: An elegant flowing purple satin evening dress with luxurious
+silk texture, realistic fabric folds, subtle wrinkles, detailed
+stitching, natural highlights and shadows, physically accurate
+lighting, premium fashion photography quality, photorealistic
+Negative (add to default): red dress, original color
+Settings: Steps 40 | Guidance 15 | Strength 0.8
+
+--- Hair Color Change ---
+Target class: Hair
+Prompt: Platinum blonde hair with natural highlights and lowlights,
+soft waves, realistic hair texture, individual strands visible,
+natural scalp shading, photorealistic, premium fashion photography
+quality
+Negative (add to default): dark hair, black hair, original color
+Settings: Steps 40 | Guidance 15 | Strength 0.8
+
+--- Hair Style Change ---
+Target class: Hair
+Prompt: Short curly auburn hair with natural volume, tight defined
+curls, realistic hair texture, individual strands catching light,
+natural scalp shading, photorealistic, studio quality
+Negative (add to default): straight hair, long hair, flat hair
+Settings: Steps 40 | Guidance 15 | Strength 0.85
+
+--- Background Swap (European Alley) ---
+Target class: Background
+Prompt: A moody cobblestone alley at dusk, warm street lamps casting
+amber light, slight fog, old European architecture, wet reflections
+on the ground, cinematic atmosphere, photorealistic, 8k
+Negative (add to default): bright, daylight, modern
+Settings: Steps 40 | Guidance 15 | Strength 0.9
+
+--- Background Swap (Studio) ---
+Target class: Background
+Prompt: A clean white photography studio background, soft even
+lighting, subtle shadow on the ground, professional studio setup,
+photorealistic
+Negative (add to default): outdoor, nature, busy, cluttered
+Settings: Steps 40 | Guidance 15 | Strength 0.9
+
+--- Background Swap (Cyberpunk) ---
+Target class: Background
+Prompt: A dark cyberpunk city street at night, neon signs in pink
+and blue, rain-slicked asphalt reflecting lights, atmospheric fog,
+towering buildings with holographic billboards, cinematic, 8k
+Negative (add to default): daylight, bright, nature, clean
+Settings: Steps 40 | Guidance 15 | Strength 0.9
+
+--- Style Transfer (Oil Painting) ---
+Target class: Clothes (or full image via Image-to-Image)
+Prompt: A breathtaking oil painting, rich brush strokes, warm amber
+and deep blue palette, impressionist style, dramatic lighting,
+museum quality artwork, highly detailed canvas texture
+Negative (add to default): photograph, realistic skin
+Settings: Steps 40 | Guidance 15 | Strength 0.7
+
+--- Style Transfer (Anime) ---
+Target class: Clothes (or full image via Image-to-Image)
+Prompt: High quality anime illustration, clean cel shading, vibrant
+colors, detailed linework, studio Ghibli inspired, soft ambient
+lighting, beautiful composition
+Negative (add to default): photograph, realistic, 3d render
+Settings: Steps 40 | Guidance 15 | Strength 0.7
+
+--- Accessories Change ---
+Target class: Accessories
+Prompt: Elegant diamond drop earrings with platinum setting, light
+catching each facet, realistic jewelry photography, sharp detail,
+photorealistic
+Negative (add to default): cheap, plastic, dull
+Settings: Steps 40 | Guidance 15 | Strength 0.85
+
+
+==========================================
+IMAGE-TO-IMAGE PROMPTS
+==========================================
+These use the standard img2img pipeline (no mask).
+The entire image gets partially destroyed and rebuilt.
+
+--- Photo to Oil Painting ---
+Prompt: A breathtaking oil painting of the scene, towering golden
+dust clouds, impressionist brushwork, warm amber and cobalt tones,
+highly detailed, museum quality artwork
+Settings: Steps 40 | Guidance 7.5 | Strength 0.65
+
+--- Photo to Cyberpunk ---
+Prompt: A neon cyberpunk version of the scene, electric violet and
+magenta tones, glowing neon outlines, synthwave aesthetic, digital
+art, 8k
+Settings: Steps 40 | Guidance 7.5 | Strength 0.65
+
+--- Photo to Anime ---
+Prompt: Beautiful anime illustration of the scene, studio Ghibli
+style, soft pastel colors, clean linework, warm lighting, highly
+detailed background art
+Settings: Steps 40 | Guidance 7.5 | Strength 0.7
+
+--- Environment Shift (Day to Night) ---
+Prompt: The same scene at night, moonlight casting blue shadows,
+warm window lights in the distance, stars visible, atmospheric
+fog, cinematic night photography, 8k
+Settings: Steps 40 | Guidance 7.5 | Strength 0.65
+
+--- Environment Shift (Season Change) ---
+Prompt: The same scene in autumn, golden and red foliage everywhere,
+warm late afternoon sunlight, fallen leaves on the ground, cozy
+atmospheric mood, photorealistic, 8k
+Settings: Steps 40 | Guidance 7.5 | Strength 0.6
+
+
+==========================================
+TIPS
+==========================================
+1. Describe the final image, not the transformation.
+   Wrong: "Change the dress to purple"
+   Right: "An elegant purple satin dress with silk texture..."
+
+2. Inpainting needs higher guidance (15) than txt2img (7.5).
+   You are asking the model to override what it sees.
+
+3. Add the original color to the negative prompt for recoloring.
+   The model tends to pull back toward the original.
+
+4. Strength controls destruction. Lower keeps more structure.
+   0.6-0.7 for style transfer, 0.8 for recolor, 0.9 for background.
+
+5. Crop to 1:1 before uploading for inpainting.
+   LiteRT expects 256x256. Distorted aspect ratios break segmentation.
+
+6. Always convert to RGB before passing to SDXL.
+   PNGs with alpha channels (RGBA) cause silent hangs.
+
+7. SDXL's native resolution is 1024x1024.
+   Deviating causes quality loss or CUDA crashes.
+
+
+==========================================
+Built with SDXL Studio — https://github.com/vazanth/sdxl-local-pipeline
+==========================================
